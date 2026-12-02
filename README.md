@@ -73,11 +73,9 @@ remove-module --no-preserve webserver1
 
 ## Testing
 
-```sh
-./test-module.sh <NODE_ADDR> ghcr.io/nethserver/webserver:latest
-```
-
-The tests use [Robot Framework](https://robotframework.org/).
+The tests are in `tests/` and use [Robot Framework](https://robotframework.org/).
+The `test-module` GitHub workflow runs them on a QEMU virtual machine, for
+every push.
 
 ## UI translation
 
