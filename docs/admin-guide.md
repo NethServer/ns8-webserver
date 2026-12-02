@@ -190,7 +190,7 @@ sites are under `/srv/sftpgo/data/`, one folder per site:
 
 ```sh
 runagent -m webserver1
-podman run --rm -ti --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:alpine3.23-r3 \
+podman run --rm -ti --pull=newer --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:latest \
   rsync -av SOURCE/ /srv/sftpgo/data/9001/
 ```
 
@@ -222,7 +222,7 @@ crontab -e
 ```
 
 ```text
-15 */3 * * * podman run --rm --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:alpine3.23-r3 rsync -a SOURCE/ /srv/sftpgo/data/9001/
+15 */3 * * * podman run --rm --pull=newer --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:latest rsync -a SOURCE/ /srv/sftpgo/data/9001/
 ```
 
 This crontab is on the node, not in the module. It is not backed up.
