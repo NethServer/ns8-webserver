@@ -1,5 +1,9 @@
 # Admin guide
 
+This guide is for the NS8 administrator who installs the module and manages
+the websites. The people who upload a site have their own
+[user guide](user-guide.md).
+
 The examples use the instance `webserver1` and the virtual host `9001`.
 Adapt both to your setup.
 
@@ -88,6 +92,19 @@ The new site gets the next free ID. The first one is `9001`. The action also
 creates the SFTP user `9001` with the password `9001`. Change that password
 right away.
 
+Everything that belongs to the site is named after its ID:
+
+```mermaid
+flowchart LR
+    ID(("site 9001"))
+    ID --> INI["settings<br/>databases/vhosts/9001.ini"]
+    ID --> U["SFTP user 9001<br/>password 9001 at creation"]
+    ID --> W[("web root<br/>websites volume, folder 9001")]
+    ID --> NG["nginx server block<br/>conf.d/dyn-9001.conf<br/>+ dyn-9001.custom"]
+    ID --> FPM["php-fpm pool on 127.0.0.1:9001<br/>php8.4-fpm-custom.d/dyn-9001.conf<br/>+ dyn-9001.custom"]
+    ID --> R["one Traefik route<br/>per server name"]
+```
+
 ### Update
 
 Send the full configuration with `Port` set to the ID:
@@ -143,7 +160,7 @@ and the node `hostname`.
 ### With SFTP
 
 Every site has an SFTP user named after its ID. Its home is the web root of
-the site.
+the site. Give the [user guide](user-guide.md) to the people who own the site.
 
 ```sh
 sftp -P 3092 9001@node.example.com
@@ -255,6 +272,17 @@ custom `memory_limit`, `upload_max_filesize`, `post_max_size`,
 `max_execution_time`, `max_input_time` or `max_file_uploads` is ignored.
 So is `allow_url_fopen` when the UI disables it. Change them in the
 virtual host settings.
+
+### Upload size
+
+nginx refuses a request body bigger than 1 MB with HTTP 413, whatever
+`UploadMaxFilesize` and `PostMaxSize` say. The module does not change that
+nginx default. To let a site receive bigger uploads, set the limit in its
+nginx custom file, at least as big as `PostMaxSize`:
+
+```nginx
+client_max_body_size 64m;
+```
 
 Edit them as the module user, then reload the service:
 

@@ -33,12 +33,16 @@ Each virtual host gets an ID, which is also the TCP port of its php-fpm pool:
 9001, 9002 and so on. The ID names its web root, its SFTP user and its
 configuration files.
 
-[Admin guide](docs/admin-guide.md): settings, virtual hosts, uploading files,
-custom configuration, hardening, backup and restore, troubleshooting.
+## Documentation
 
-[Architecture](docs/architecture.md): pod and network, systemd units,
-configuration rendering, Traefik routes, module state, PHP images and
-extensions.
+- [Admin guide](docs/admin-guide.md), for the NS8 administrator: settings,
+  virtual hosts, uploading files, custom configuration, hardening, backup and
+  restore, troubleshooting.
+- [User guide](docs/user-guide.md), for the people who upload a website:
+  SFTP access, how nginx serves the files, mail, password.
+- [Architecture](docs/architecture.md), for developers and for debugging: pod
+  and network, systemd units, configuration rendering, Traefik routes, module
+  state, PHP images and extensions.
 
 ## Install
 
@@ -69,11 +73,9 @@ remove-module --no-preserve webserver1
 
 ## Testing
 
-```sh
-./test-module.sh <NODE_ADDR> ghcr.io/nethserver/webserver:latest
-```
-
-The tests use [Robot Framework](https://robotframework.org/).
+The tests are in `tests/` and use [Robot Framework](https://robotframework.org/).
+The `test-module` GitHub workflow runs them on a QEMU virtual machine, for
+every push.
 
 ## UI translation
 
