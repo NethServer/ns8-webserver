@@ -21,6 +21,15 @@ log in, see [Change your password](#change-your-password).
 Your account opens directly on the root of the site. A file you upload as
 `/index.html` is the home page.
 
+```mermaid
+flowchart LR
+    Y[Your computer] -- "SFTP, scp<br/>port given by the admin" --> S[SFTP server]
+    Y -- "browser<br/>web client" --> S
+    S --> R[("root of your site")]
+    V[Visitors] -- "https://www.example.com" --> N[nginx] --> R
+    N -- ".php files" --> P[PHP] --> R
+```
+
 With the `sftp` command:
 
 ```sh
@@ -63,6 +72,10 @@ for it when you install one.
 The PHP version and its limits are set by your administrator too: memory,
 upload size, execution time. Your code cannot change them with `ini_set()`
 or `php.ini`.
+
+By default a form on your site cannot receive a file bigger than 1 MB. The
+visitor gets the error `413 Request Entity Too Large`. If your site takes
+bigger uploads, tell your administrator the size you need.
 
 The site has no database of its own. If your application needs one, ask
 your administrator for its host, name, user and password.

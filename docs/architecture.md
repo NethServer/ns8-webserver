@@ -125,6 +125,25 @@ for the enabled sites. A disabled site gets no configuration at all. The
 The site ID comes from `databases/NextFpmPort`, which holds the last ID
 given. `create-vhost` increments it. IDs are never reused.
 
+`create-vhost` runs its steps in this order:
+
+```mermaid
+sequenceDiagram
+    participant A as create-vhost
+    participant S as SFTPGo API
+    participant D as systemd
+    participant T as Traefik
+    A->>A: check every server name is free in Traefik
+    A->>A: NextFpmPort + 1, write databases/vhosts/9001.ini
+    A->>S: POST /api/v2/users, user 9001, home /srv/sftpgo/data/9001
+    A->>S: podman exec sftpgo install -d /srv/sftpgo/data/9001
+    A->>D: reload nginx.service, expand-vhosts renders the files
+    A->>D: download-php-fpm 8.4, enable phpfpm@8.4.service, reload it
+    loop every server name
+        A->>T: set-route webserver1-example.com
+    end
+```
+
 ## Module state
 
 | Path | Content | Backed up |
