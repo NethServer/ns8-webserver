@@ -1,5 +1,7 @@
 # Architecture
 
+This page is for developers and for administrators who debug the module.
+
 The paths below are relative to the module state folder,
 `/home/webserver1/.config/state/` for the instance `webserver1`.
 

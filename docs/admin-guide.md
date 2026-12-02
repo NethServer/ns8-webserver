@@ -1,5 +1,9 @@
 # Admin guide
 
+This guide is for the NS8 administrator who installs the module and manages
+the websites. The people who upload a site have their own
+[user guide](user-guide.md).
+
 The examples use the instance `webserver1` and the virtual host `9001`.
 Adapt both to your setup.
 
@@ -143,7 +147,7 @@ and the node `hostname`.
 ### With SFTP
 
 Every site has an SFTP user named after its ID. Its home is the web root of
-the site.
+the site. Give the [user guide](user-guide.md) to the people who own the site.
 
 ```sh
 sftp -P 3092 9001@node.example.com
