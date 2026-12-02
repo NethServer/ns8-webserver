@@ -184,36 +184,17 @@ until the container restarts.
 
 The SFTPGo image no longer ships `rsync` since SFTPGo 2.7.0, so
 `podman exec sftpgo rsync` fails with `executable file 'rsync' not found`.
-Run rsync from a separate container instead. It mounts the same volumes as
-SFTPGo and is removed when the copy ends.
-
-Build a small rsync image once, from the official Alpine image:
+Run rsync from a separate container instead, with an image that ships it. It
+mounts the same volumes as SFTPGo and is removed when the copy ends. The
+sites are under `/srv/sftpgo/data/`, one folder per site:
 
 ```sh
 runagent -m webserver1
-podman build -t localhost/rsync:latest - <<'EOF'
-FROM docker.io/library/alpine:3.22
-RUN apk add --no-cache rsync
-EOF
-```
-
-The `-` reads the Containerfile from stdin, so the module state directory is
-not sent as build context. Run the same command with `--pull` from time to
-time to get Alpine updates.
-
-Then run any rsync command in it. The sites are under `/srv/sftpgo/data/`,
-one folder per site:
-
-```sh
-podman run --rm -ti --volumes-from sftpgo localhost/rsync:latest \
+podman run --rm -ti --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:alpine3.23-r3 \
   rsync -av SOURCE/ /srv/sftpgo/data/9001/
 ```
 
 `SOURCE` can be a remote rsync server, such as `rsync://rsync.example.org/module`.
-
-The image lives in the podman storage of the module. It is not backed up, and
-it is lost when the module is removed or restored. Build it again in that
-case.
 
 ### Scheduled jobs
 
@@ -241,7 +222,7 @@ crontab -e
 ```
 
 ```text
-15 */3 * * * podman run --rm --volumes-from sftpgo localhost/rsync:latest rsync -a SOURCE/ /srv/sftpgo/data/9001/
+15 */3 * * * podman run --rm --volumes-from sftpgo docker.io/instrumentisto/rsync-ssh:alpine3.23-r3 rsync -a SOURCE/ /srv/sftpgo/data/9001/
 ```
 
 This crontab is on the node, not in the module. It is not backed up.
