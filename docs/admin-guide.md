@@ -156,12 +156,16 @@ lcd /path/to/site
 put -r *
 ```
 
-The same account logs in to the SFTPGo WebClient, at the SFTPGo path. rsync
-and scp are allowed over SSH too:
+The same account logs in to the SFTPGo WebClient, at the SFTPGo path. scp is
+allowed over SSH too:
 
 ```sh
-rsync -av -e "ssh -p 3092" ./site/ 9001@node.example.com:/
+scp -P 3092 -r ./site/* 9001@node.example.com:/
 ```
+
+rsync over SSH no longer works. SFTPGo 2.7.0 removed it, because it ran
+`rsync` as an external process it could not control. Use an SFTP based tool
+instead, such as `rclone` or `lftp`.
 
 ### From inside the nginx container
 
@@ -176,10 +180,62 @@ wget https://example.com/site.tar.gz
 `rsync` and `git` are not in the image. `apk add rsync git` installs them,
 until the container restarts.
 
+### Mirror a repository with rsync
+
+The SFTPGo image no longer ships `rsync` since SFTPGo 2.7.0, so
+`podman exec sftpgo rsync` fails with `executable file 'rsync' not found`.
+Run rsync from a separate container instead. It mounts the same volumes as
+SFTPGo and is removed when the copy ends.
+
+Build a small rsync image once, from the official Alpine image:
+
+```sh
+runagent -m webserver1
+podman build -t localhost/rsync:latest - <<'EOF'
+FROM docker.io/library/alpine:3.22
+RUN apk add --no-cache rsync
+EOF
+```
+
+The `-` reads the Containerfile from stdin, so the module state directory is
+not sent as build context. Run the same command with `--pull` from time to
+time to get Alpine updates.
+
+Then mirror the repository into a site:
+
+```sh
+podman run --rm -ti --volumes-from sftpgo localhost/rsync:latest \
+  rsync -aHS --info=progress2 --partial --delete --contimeout=15 \
+  rsync://mirror.example.org/repo/ /srv/sftpgo/data/9001/
+```
+
+`--delete` removes from the site every file that is not on the mirror. Check
+the destination path before the first run. `--contimeout` makes rsync fail
+with an error if the mirror does not answer on TCP port 873.
+
+The image lives in the podman storage of the module. It is not backed up, and
+it is lost when the module is removed or restored. Build it again in that
+case.
+
 ### Scheduled jobs
 
-SFTPGo runs `crond`, and the crontab is backed up. For example, to mirror a
-repository into a site every three hours:
+SFTPGo runs `crond`, and its crontab is backed up. The jobs run inside the
+SFTPGo container, with the tools of its image, such as `wget`:
+
+```sh
+runagent -m webserver1
+podman exec -ti sftpgo crontab -e
+```
+
+```text
+15 */3 * * * wget -q -O /srv/sftpgo/data/9001/feed.xml https://example.com/feed.xml
+```
+
+`podman exec sftpgo crontab -l` lists the jobs.
+
+A job inside SFTPGo cannot start another container. To run the rsync
+container above every three hours, add it to the crontab of the module user
+on the node:
 
 ```sh
 runagent -m webserver1
@@ -187,10 +243,10 @@ crontab -e
 ```
 
 ```text
-15 */3 * * * podman exec sftpgo rsync -aHS --partial --delete rsync://mirror.example.org/repo /srv/sftpgo/data/9001/
+15 */3 * * * podman run --rm --volumes-from sftpgo localhost/rsync:latest rsync -aHS --partial --delete --contimeout=15 rsync://mirror.example.org/repo/ /srv/sftpgo/data/9001/
 ```
 
-`podman exec sftpgo crontab -l` lists the jobs.
+This crontab is on the node, not in the module. It is not backed up.
 
 ### Passwords
 
