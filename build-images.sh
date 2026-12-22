@@ -109,7 +109,7 @@ echo "Starting UI build with Node..."
             buildah run nodebuilder-webserver sh -c "npm install -g corepack@${corepack_version} && corepack enable"
         fi
         buildah run --env="NODE_OPTIONS=--openssl-legacy-provider" nodebuilder-webserver \
-            sh -c "cd /usr/src/ui && yarn install && yarn build" 2>&1 | sed -u "s/^/[node] /"
+            sh -c "cd /usr/src/ui && yarn install --immutable && yarn build" 2>&1 | sed -u "s/^/[node] /"
         exit "${PIPESTATUS[0]}"
     ) &
     build_pid=$!
