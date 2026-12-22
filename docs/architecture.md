@@ -239,6 +239,14 @@ The extensions are declared in two files, and nowhere else:
 - `container/php-extensions.list`, built with `docker-php-ext-install`
 - `container/pecl-extensions.list`, built with `pecl install`, in build order
 
+PHP 8.6 images have no `pecl` command. On PHP 8.6 and later, the PECL
+extensions and `imap` are built from source instead.
+`container/pecl-sources.list` pins one tarball per extension: URL, SHA256 and
+configure options. `container/install-pecl-source.sh <name>` downloads it,
+checks the SHA256, then runs `phpize`, `configure`, `make` and `make install`.
+A wrong hash stops the build. `imap` and `imagick` use unreleased upstream
+commits, because the releases do not compile on PHP 8.6.
+
 The build reads them to install the extensions and to check they are loaded.
 `container/verify-runtime.php`, shipped in the image, reads the same files.
 
@@ -258,7 +266,7 @@ A build dependency goes to `PHP_BUILD_DEPS` in the `Containerfile`, a runtime
 library to the `apt install` list of the matching Debian release.
 
 `imap` and OPcache are checked without being listed. `imap` is built from
-source or from PECL depending on the PHP version, and OPcache comes from the
+the PHP source, from PECL or from a pinned tarball depending on the PHP version, and OPcache comes from the
 base image. Extra checks are allowed, a listed extension without a check is
 not.
 

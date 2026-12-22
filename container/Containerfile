@@ -1,7 +1,9 @@
 # ==========================================================
 #  Universal PHP IMAP build for Debian Bullseye/Bookworm
 #  Works with PHP < 8.4 (built-in IMAP)
-#  Works with PHP >= 8.4 (PECL IMAP)
+#  Works with PHP 8.4 and 8.5 (PECL IMAP)
+#  Works with PHP >= 8.6 (no pecl command: IMAP and the PECL extensions are
+#  built from pinned source tarballs, see pecl-sources.list)
 #  Stops on any error
 # ==========================================================
 
@@ -40,7 +42,8 @@ ARG PHP_BUILD_DEPS="\
 "
 
 COPY verify-runtime.php /usr/local/bin/verify-runtime.php
-COPY php-extensions.list pecl-extensions.list /usr/local/share/
+COPY php-extensions.list pecl-extensions.list pecl-sources.list /usr/local/share/
+COPY install-pecl-source.sh /usr/local/bin/install-pecl-source.sh
 
 # --- Install build deps, compile PHP extensions ---
 # The extension lists shipped above are the single source of truth, shared with
@@ -112,6 +115,13 @@ RUN set -eux \
     && if php -r 'exit(version_compare(PHP_VERSION,"8.4.0","<")?0:1);'; then \
         docker-php-ext-configure imap --with-kerberos --with-imap-ssl; \
         docker-php-ext-install -j"$(nproc)" imap; \
+    elif php -r 'exit(version_compare(PHP_VERSION,"8.6.0",">=")?0:1);'; then \
+        install-pecl-source.sh imap \
+            || { \
+                echo 'IMAP source build failed'; \
+                exit 10; \
+            }; \
+        docker-php-ext-enable imap; \
     else \
         printf "\n" \
             | pecl install imap \
@@ -126,7 +136,13 @@ RUN set -eux \
     # PEAR needs the inner quotes of the redis option: without them it is
     # ignored on PHP 7.4 and crashes the builder on PHP 8.5
     && for ext in $PECL_EXTENSIONS; do \
-        if [ "$ext" = "redis" ]; then \
+        if php -r 'exit(version_compare(PHP_VERSION,"8.6.0",">=")?0:1);'; then \
+            install-pecl-source.sh "$ext" \
+                || { \
+                    echo "PECL $ext source build failed"; \
+                    exit 11; \
+                }; \
+        elif [ "$ext" = "redis" ]; then \
             pecl install --configureoptions 'enable-redis-igbinary="yes"' redis \
                 || { \
                     echo 'PECL redis install failed'; \
