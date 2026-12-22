@@ -16,13 +16,16 @@ flowchart LR
             N[nginx]
             P1[php8.4-fpm]
             P2[php8.5-fpm]
+            P3[php8.6-fpm]
             SF[SFTPGo]
             W[(websites volume)]
             N -- "FastCGI 127.0.0.1:port" --> P1
             N -- "FastCGI 127.0.0.1:port" --> P2
+            N -- "FastCGI 127.0.0.1:port" --> P3
             N --- W
             P1 --- W
             P2 --- W
+            P3 --- W
             SF --- W
         end
         P1 --> SM[Cluster smarthost]

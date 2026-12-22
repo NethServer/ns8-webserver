@@ -52,7 +52,7 @@ The SFTPGo web interface answers on the node FQDN, for example
 | Parameter | Type | Meaning |
 | --- | --- | --- |
 | `ServerNames` | array of host names | Domain names of the site. Each name gets its own Traefik route. |
-| `PhpVersion` | string | `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, `8.4`, `8.5`, or `""` for a static site. |
+| `PhpVersion` | string | `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, `8.4`, `8.5`, `8.6`, or `""` for a static site. |
 | `MemoryLimit` | integer, MB, min 32 | PHP `memory_limit`. |
 | `AllowUrlfOpen` | `enabled` or `disabled` | PHP `allow_url_fopen`. |
 | `UploadMaxFilesize` | integer, MB, min 4 | PHP `upload_max_filesize`. |
