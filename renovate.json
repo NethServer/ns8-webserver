@@ -46,6 +46,12 @@
     },
     {
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["php"],
+      "matchCurrentVersion": "/^8\\.6\\./",
+      "allowedVersions": "/^8\\.6\\./"
+    },
+    {
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["nginx"],
       "allowedVersions": "1.30.*"
     }

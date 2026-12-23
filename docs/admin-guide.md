@@ -52,7 +52,7 @@ The SFTPGo web interface answers on the node FQDN, for example
 | Parameter | Type | Meaning |
 | --- | --- | --- |
 | `ServerNames` | array of host names | Domain names of the site. Each name gets its own Traefik route. |
-| `PhpVersion` | string | `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, `8.4`, `8.5`, or `""` for a static site. |
+| `PhpVersion` | string | `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, `8.4`, `8.5`, `8.6`, or `""` for a static site. |
 | `MemoryLimit` | integer, MB, min 32 | PHP `memory_limit`. |
 | `AllowUrlfOpen` | `enabled` or `disabled` | PHP `allow_url_fopen`. |
 | `UploadMaxFilesize` | integer, MB, min 4 | PHP `upload_max_filesize`. |
@@ -66,6 +66,10 @@ The SFTPGo web interface answers on the node FQDN, for example
 
 The PHP values are set with `php_admin_value`, so the PHP code of the site
 cannot change them.
+
+PHP 8.6 is experimental. Its `imap` and `imagick` extensions are built from
+upstream code that is not released yet, because the releases do not compile
+on PHP 8.6.
 
 ### Create
 

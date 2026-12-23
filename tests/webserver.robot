@@ -310,6 +310,32 @@ Check the php-fpm custom file follows the vhost to PHP 8.5
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+Check if vhost 9001 can use PHP86
+    ${rc} =    Execute Command    api-cli run module/${module_id}/update-vhost --data '{"PhpVersion":"8.6","ServerNames":["foo.com","john.com"],"Port":9001,"MemoryLimit":2000,"AllowUrlfOpen":"enabled","UploadMaxFilesize":2000,"PostMaxSize":2000,"MaxExecutionTime":3600,"MaxFileUploads":20000,"lets_encrypt":true,"http2https":true,"Indexes":"enabled","status":"enabled"}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Check if virtualhost john.com works as expected after PHP86 update
+    Retry test    VirtualHost john.com URL is reachable
+
+Check if phpinfo.php uses PHP 8.6 with the custom settings
+    ${output} =    Execute Command    curl -H "Host: john.com" ${backend_url}/phpinfo.php
+    Should Contain    ${output}    PHP 8.6
+    Should Contain    ${output}    <tr><td class="e">memory_limit</td><td class="v">2000M</td><td class="v">2000M</td></tr>
+    Should Contain    ${output}    <tr><td class="e">allow_url_fopen</td><td class="v">On</td><td class="v">On</td></tr>
+    Should Contain    ${output}    <tr><td class="e">upload_max_filesize</td><td class="v">2000M</td><td class="v">2000M</td></tr>
+    Should Contain    ${output}    <tr><td class="e">post_max_size</td><td class="v">2000M</td><td class="v">2000M</td></tr>
+    Should Contain    ${output}    <tr><td class="e">max_execution_time</td><td class="v">3600</td><td class="v">3600</td></tr>
+    Should Contain    ${output}    <tr><td class="e">max_file_uploads</td><td class="v">20000</td><td class="v">20000</td></tr>
+
+Check the runtime verification passes for PHP 8.6
+    Runtime checks pass for PHP    8.6
+
+Check the php-fpm custom file follows the vhost to PHP 8.6
+    ${rc} =    Execute Command    test ! -e /home/${module_id}/.config/state/php8.5-fpm-custom.d/dyn-9001.custom && grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.6-fpm-custom.d/dyn-9001.custom
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
 Check if vhost 9001 can go back to a static site
     ${rc} =    Execute Command    api-cli run module/${module_id}/update-vhost --data '{"PhpVersion":"","ServerNames":["foo.com","john.com"],"Port":9001,"MemoryLimit":2000,"AllowUrlfOpen":"enabled","UploadMaxFilesize":2000,"PostMaxSize":2000,"MaxExecutionTime":3600,"MaxFileUploads":20000,"lets_encrypt":true,"http2https":true,"Indexes":"enabled","status":"enabled"}'
     ...    return_rc=True  return_stdout=False
@@ -317,7 +343,7 @@ Check if vhost 9001 can go back to a static site
     Retry test    VirtualHost john.com URL is reachable
 
 Check the php-fpm custom file stays in place for a static site
-    ${rc} =    Execute Command    grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.5-fpm-custom.d/dyn-9001.custom
+    ${rc} =    Execute Command    grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.6-fpm-custom.d/dyn-9001.custom
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
@@ -328,7 +354,7 @@ Check if vhost 9001 can go back to PHP 8.4
     Retry test    VirtualHost john.com URL is reachable
 
 Check the php-fpm custom file follows the vhost back to PHP 8.4
-    ${rc} =    Execute Command    test ! -e /home/${module_id}/.config/state/php8.5-fpm-custom.d/dyn-9001.custom && grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.4-fpm-custom.d/dyn-9001.custom
+    ${rc} =    Execute Command    test ! -e /home/${module_id}/.config/state/php8.6-fpm-custom.d/dyn-9001.custom && grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.4-fpm-custom.d/dyn-9001.custom
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 

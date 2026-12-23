@@ -1,0 +1,10 @@
+# PECL extensions built from a pinned source tarball, on PHP 8.6 and later.
+# PHP 8.6 images have no pecl command, and the released imap and imagick do not compile.
+# Read by install-pecl-source.sh. Columns, separated by spaces:
+#   name  url  sha256  configure options (rest of the line, may be empty)
+# A new hash is never skipped. Compare the content with the commit, then update it.
+imap https://github.com/php/pecl-mail-imap/archive/c441c79add125f5a01f88332805221edeebe47b0.tar.gz f993b24857f8b8ecd9996ae0f0ee9451ad80ce0ac0dda27534b7b16f2dc19523 --with-kerberos --with-imap-ssl
+imagick https://github.com/Imagick/imagick/archive/6e058f221ce6e51173608b99da6e47e45b621934.tar.gz 1adf8e5e305e4a4224320323790407d8a64ad7274472dc97189641876b920a3e
+igbinary https://pecl.php.net/get/igbinary-3.2.17RC1 91da821443db125282a6aea039f24588dd28ff5d71e8187f6ecc41165bceafbc
+apcu https://pecl.php.net/get/apcu-5.2.0 3ee4330c8405c30f2befa8af0824d634cd8a08abf0393f999a56d2e44069281b
+redis https://pecl.php.net/get/redis-6.4.0 d57629a0f312a0b5e6ff7c8b68c57774c743904682ee0e7ac13a2f050cd1a97a --enable-redis-igbinary

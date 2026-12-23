@@ -1,0 +1,180 @@
+# ==========================================================
+#  PHP 8.6 image, Debian Bookworm
+#  The 8.6 base image has no pecl command and no mbstring.
+#  IMAP and the PECL extensions are built from the pinned
+#  tarballs of pecl-sources.list. mbstring is built with
+#  docker-php-ext-install.
+#  Kept apart from the Containerfile so the build of PHP 7.4
+#  to 8.5 does not change.
+#  Stops on any error
+# ==========================================================
+
+ARG PHP_VERSION_IMAGE
+FROM ${PHP_VERSION_IMAGE}
+
+ARG PHP_VERSION_IMAGE
+ENV PHP_VERSION_IMAGE=${PHP_VERSION_IMAGE}
+
+# --- Build dependencies for PHP extensions ---
+ARG PHP_BUILD_DEPS="\
+    libbz2-dev \
+    libfreetype6-dev \
+    libgmp-dev \
+    libicu-dev \
+    libjpeg62-turbo-dev \
+    libpng-dev \
+    libpq-dev \
+    libwebp-dev \
+    libxml2-dev \
+    libxpm-dev \
+    libzip-dev \
+    libldap2-dev \
+    libsasl2-dev \
+    libtidy-dev \
+    libxslt1-dev \
+    libpam0g-dev \
+    libssl-dev \
+    curl \
+    git \
+    pkg-config \
+    libc-client-dev \
+    libkrb5-dev \
+    libmagickwand-dev \
+    libmagick++-dev \
+    libonig-dev \
+"
+
+COPY verify-runtime.php /usr/local/bin/verify-runtime.php
+COPY install-pecl-source.sh /usr/local/bin/install-pecl-source.sh
+COPY php-extensions.list pecl-extensions.list pecl-sources.list /usr/local/share/
+
+# --- Install build deps, compile PHP extensions ---
+# The extension lists shipped above are the single source of truth, shared with
+# verify-runtime.php and with the test suite
+RUN set -eux \
+    && PHP_EXTENSIONS="$(sed -e 's/#.*//' /usr/local/share/php-extensions.list | xargs)" \
+    && PECL_EXTENSIONS="$(sed -e 's/#.*//' /usr/local/share/pecl-extensions.list | xargs)" \
+    \
+    # --- Install runtime libraries ---
+    # libonig5 is installed on its own so autoremove keeps it after the purge
+    && apt update \
+    && apt install -y ca-certificates openssl ghostscript\
+    && apt install -y --no-install-recommends \
+        libc-client2007e \
+        libkrb5-3 \
+        libpng16-16 \
+        libjpeg62-turbo \
+        libfreetype6 \
+        libwebp7 \
+        libxpm4 \
+        libpq5 \
+        libtidy5deb1 \
+        libxslt1.1 \
+        libzip4 \
+        libmagickwand-6.q16-6 \
+        libonig5 \
+    && apt install -y --no-install-recommends $PHP_BUILD_DEPS \
+    \
+    && docker-php-ext-configure gd \
+        --with-freetype=/usr \
+        --with-jpeg=/usr \
+        --with-webp=/usr \
+        --with-xpm=/usr \
+    \
+    && docker-php-ext-install -j"$(nproc)" $PHP_EXTENSIONS \
+    \
+    # --- mbstring is no longer enabled in the PHP 8.6 base image ---
+    # See https://github.com/docker-library/php/issues/1720
+    # Exit code:
+    # 12 - mbstring failed to build
+    && { docker-php-ext-install -j"$(nproc)" mbstring \
+        || { \
+            echo 'mbstring install failed'; \
+            exit 12; \
+        }; \
+    } \
+    \
+    # --- Build IMAP from the pinned source ---
+    && { install-pecl-source.sh imap \
+        || { \
+            echo 'IMAP source build failed'; \
+            exit 10; \
+        }; \
+    } \
+    && docker-php-ext-enable imap \
+    \
+    # --- Build the PECL extensions from the pinned sources ---
+    && for ext in $PECL_EXTENSIONS; do \
+        install-pecl-source.sh "$ext" \
+            || { \
+                echo "PECL $ext source build failed"; \
+                exit 11; \
+            }; \
+        docker-php-ext-enable "$ext"; \
+    done \
+    \
+    # --- Cleanup build deps ---
+    && apt purge -y $PHP_BUILD_DEPS \
+    && apt autoremove -y \
+    && apt clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
+    && ldconfig \
+    \
+    # --- Verify all extensions loaded  and their runtime dependencies ---
+    # Exit codes:
+    # 20 - Missing PHP extension
+    # 30 - Missing .so file for extension
+    # 40 - Missing runtime dependency for extension
+    && for ext in $PHP_EXTENSIONS $PECL_EXTENSIONS; do \
+        php -m \
+            | grep -qix "$ext" \
+            > /dev/null 2>&1 \
+            || { \
+                echo "Missing PHP extension: $ext"; \
+                exit 20; \
+            }; \
+        EXT_SO="$(php-config --extension-dir)/${ext}.so"; \
+        if [ ! -f "$EXT_SO" ]; then \
+            echo "Missing shared object for extension: $ext ($EXT_SO)"; \
+            exit 30; \
+        fi; \
+        if ldd "$EXT_SO" 2>&1 \
+            | grep -q "not found"; then \
+            echo "Missing runtime dependency for ${ext}.so"; \
+            exit 40; \
+        fi; \
+    done \
+    \
+    # --- Verify the extensions are usable, not only loaded ---
+    # Exit code:
+    # 50 - Extension loaded but not working
+    && { php -d apc.enable_cli=1 /usr/local/bin/verify-runtime.php \
+        || exit 50; \
+    }
+    # --- Custom PHP configs ---
+    COPY docker-php-ext-opcache.ini /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini
+    COPY docker-php-ext-imap.ini /usr/local/etc/php/conf.d/docker-php-ext-imap.ini
+
+    # --- Check the image as it ships, with the ini files above in place ---
+    # The checks of the RUN above run before these COPY, so they never see what
+    # PHP loads at startup
+    # Exit code:
+    # 50 - PHP or php-fpm refuses to start, or an extension is not usable
+    RUN set -eux \
+        # PHP 8.5 and later have OPcache built in, the zend_extension line fails at every start
+        && if [ ! -f "$(php-config --extension-dir)/opcache.so" ]; then \
+            rm -f /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini; \
+        fi \
+        && if php -v 2>&1 | grep -q 'Failed loading'; then \
+            php -v; \
+            echo 'PHP startup emits an error'; \
+            exit 50; \
+        fi \
+        && php-fpm --test \
+        && { php -d apc.enable_cli=1 /usr/local/bin/verify-runtime.php \
+            || exit 50; \
+        } \
+        # mbstring is in no list, so verify-runtime.php does not check it
+        && { php -r 'exit(extension_loaded("mbstring") && function_exists("mb_strtoupper") && mb_strtoupper("été") === "ÉTÉ" && mb_strlen("日本語") === 3 ? 0 : 1);' \
+            || { echo 'mbstring is missing or does not handle multibyte text'; exit 50; }; \
+        }
