@@ -301,6 +301,10 @@ Check if phpinfo.php uses PHP 8.5 with the custom settings
 Check the runtime verification passes for PHP 8.5
     Runtime checks pass for PHP    8.5
 
+Check the php-fpm custom settings apply right after the move to PHP 8.5
+    ${output} =    Execute Command    curl -H "Host: john.com" ${backend_url}/phpinfo.php
+    Should Match Regexp    ${output}    TEST_VAR\\s*</td><td class="v">moved
+
 Check the php-fpm custom file follows the vhost to PHP 8.5
     ${rc} =    Execute Command    test ! -e /home/${module_id}/.config/state/php8.4-fpm-custom.d/dyn-9001.custom && grep -qF 'env[TEST_VAR] = moved' /home/${module_id}/.config/state/php8.5-fpm-custom.d/dyn-9001.custom
     ...    return_rc=True  return_stdout=False

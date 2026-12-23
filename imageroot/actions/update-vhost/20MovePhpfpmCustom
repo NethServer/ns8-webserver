@@ -32,7 +32,8 @@ PhpVersion = data.get("PhpVersion")
 if not PhpVersion:
     sys.exit(0)
 
-#Remove php-fpm customisation, we need to be sure the container has created the php-fpm folder
+# php-fpm reads the custom file only when it starts or reloads: move it before 30SystemdServices
+os.makedirs("php"+str(PhpVersion)+"-fpm-custom.d", exist_ok=True)
 files = glob.glob("php*-fpm-custom.d/dyn-"+str(port)+".custom")
 for file in files:
     os.rename(file,"php"+str(PhpVersion)+"-fpm-custom.d/dyn-"+str(port)+".custom")
