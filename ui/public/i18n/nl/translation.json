@@ -52,7 +52,8 @@
         "PHP_82": "PHP 8.2",
         "edit": "Bewerken",
         "delete_virtualhosts_confirm": "Virtuele host '{name}' verwijderen? Alle gegevens worden verwijderd. Deze actie kan NIET ongedaan worden gemaakt",
-        "instance_configuration": "Instellingen van virtuele host toepassen"
+        "instance_configuration": "Instellingen van virtuele host toepassen",
+        "PHP_86": "PHP 8.6 (experimental)"
     },
     "settings": {
         "sftpgo_path_tips": "Voer een uniek HTTP-pad in, bijvoorbeeld '/sftpgo'",
