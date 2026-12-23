@@ -247,11 +247,12 @@ checks the SHA256, then runs `phpize`, `configure`, `make` and `make install`.
 A wrong hash stops the build. `imap` and `imagick` use unreleased upstream
 commits, because the releases do not compile on PHP 8.6.
 
-The build reads them to install the extensions and to check they are loaded.
+The build reads the two lists to install the extensions and to check they are loaded.
 `container/verify-runtime.php`, shipped in the image, reads the same files.
 
 To add an extension, add its name to the right list and its check to
-`verify-runtime.php`. The check is not optional. The build fails with
+`verify-runtime.php`. A PECL extension also needs a line in
+`container/pecl-sources.list`, for PHP 8.6 and later. The check is not optional. The build fails with
 `No runtime check for: <name>` when a listed extension has none, because
 `php -m` proves nothing. It lists `gd` whether or not it was built with WebP,
 and `pdo_mysql` whether or not the driver registered.
