@@ -67,6 +67,10 @@ The SFTPGo web interface answers on the node FQDN, for example
 The PHP values are set with `php_admin_value`, so the PHP code of the site
 cannot change them.
 
+PHP 8.6 is experimental. Its `imap` and `imagick` extensions are built from
+upstream code that is not released yet, because the releases do not compile
+on PHP 8.6.
+
 ### Create
 
 ```sh
