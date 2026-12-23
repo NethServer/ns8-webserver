@@ -8,8 +8,9 @@
  *
  * The extension lists shipped with the image drive the build and this check.
  * Every listed extension needs an entry below, extra entries are allowed for
- * what the lists cannot carry: imap is built differently per PHP version, and
- * OPcache comes from the base image.
+ * what the lists cannot carry: imap is built differently per PHP version,
+ * OPcache comes from the base image, and mbstring is built into PHP up to 8.5
+ * but compiled by the Containerfile from 8.6.
  *
  * Each entry returns true, or the message to print.
  */
@@ -28,6 +29,10 @@ $checks = [
     'imap' => fn() => function_exists('imap_open'),
     'intl' => fn() => class_exists('Collator'),
     'ldap' => fn() => function_exists('ldap_connect'),
+    'mbstring' => fn() => function_exists('mb_strtoupper')
+        && mb_strtoupper('été') === 'ÉTÉ'
+        && mb_strlen('日本語') === 3
+        ? true : 'mbstring does not handle multibyte text',
     'mysqli' => fn() => class_exists('mysqli'),
     'opcache' => fn() => extension_loaded('Zend OPcache'),
     'pcntl' => fn() => function_exists('pcntl_fork'),

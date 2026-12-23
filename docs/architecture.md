@@ -265,9 +265,10 @@ A check returns `true`, or the message to print:
 A build dependency goes to `PHP_BUILD_DEPS` in the `Containerfile`, a runtime
 library to the `apt install` list of the matching Debian release.
 
-`imap` and OPcache are checked without being listed. `imap` is built from
-the PHP source, from PECL or from a pinned tarball depending on the PHP version, and OPcache comes from the
-base image. Extra checks are allowed, a listed extension without a check is
+`imap`, OPcache and `mbstring` are checked without being listed. `imap` is
+built from the PHP source, from PECL or from a pinned tarball depending on the
+PHP version. OPcache comes from the base image. `mbstring` is built into PHP up
+to 8.5 and compiled by the `Containerfile` from 8.6. Extra checks are allowed, a listed extension without a check is
 not.
 
 ### Build failures

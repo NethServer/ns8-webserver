@@ -111,6 +111,15 @@ RUN set -eux \
         docker-php-ext-install -j"$(nproc)" opcache; \
     fi \
     \
+    # --- PHP 8.6 images no longer enable mbstring (docker-library/php#1720) ---
+    # Older versions have it built in. The runtime library is installed on its
+    # own so autoremove keeps it after the purge.
+    && if php -r 'exit(version_compare(PHP_VERSION,"8.6.0",">=")?0:1);'; then \
+        apt install -y --no-install-recommends libonig-dev libonig5; \
+        docker-php-ext-install -j"$(nproc)" mbstring; \
+        apt purge -y libonig-dev; \
+    fi \
+    \
     # --- Handle IMAP depending on PHP version ---
     && if php -r 'exit(version_compare(PHP_VERSION,"8.4.0","<")?0:1);'; then \
         docker-php-ext-configure imap --with-kerberos --with-imap-ssl; \
