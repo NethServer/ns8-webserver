@@ -1,5 +1,4 @@
 # Extensions built with pecl install, in build order.
-# On PHP 8.6 and later they are built from the tarballs of pecl-sources.list instead.
 # Every name here needs a check in verify-runtime.php, the build fails otherwise.
 imagick
 igbinary

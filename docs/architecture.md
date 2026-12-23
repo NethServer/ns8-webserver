@@ -239,23 +239,32 @@ The extensions are declared in two files, and nowhere else:
 - `container/php-extensions.list`, built with `docker-php-ext-install`
 - `container/pecl-extensions.list`, built with `pecl install`, in build order
 
-PHP 8.6 images have no `pecl` command. On PHP 8.6 and later, the PECL
-extensions and `imap` are built from source instead.
+PHP 8.6 has its own file, `container/Containerfile.8.6`, and `build-images.sh`
+passes it to `podman build` for 8.6 only. The shared `Containerfile` is not
+used for 8.6, so editing one never changes the build of the other
+images. `Containerfile.8.6` follows the same steps, order and exit codes, and
+reads the same lists, ini files and `verify-runtime.php`.
+
+The 8.6 base image has no `pecl` command and no `mbstring`. In
+`Containerfile.8.6`, the PECL extensions and `imap` are built from source,
+and `mbstring` with `docker-php-ext-install`.
 `container/pecl-sources.list` pins one tarball per extension: URL, SHA256 and
 configure options. `container/install-pecl-source.sh <name>` downloads it,
 checks the SHA256, then runs `phpize`, `configure`, `make` and `make install`.
 A wrong hash stops the build. `imap` and `imagick` use unreleased upstream
-commits, because the releases do not compile on PHP 8.6.
+commits, because the releases do not compile on PHP 8.6. For this reason the
+UI marks PHP 8.6 as experimental.
 
-The build reads the two lists to install the extensions and to check they are loaded.
-`container/verify-runtime.php`, shipped in the image, reads the same files.
+For PHP 7.4 to 8.5, the build reads the two lists to install the extensions
+and to check they are loaded. `container/verify-runtime.php`, shipped in the
+image, reads the same files.
 
 To add an extension, add its name to the right list and its check to
-`verify-runtime.php`. A PECL extension also needs a line in
-`container/pecl-sources.list`, for PHP 8.6 and later. The check is not optional. The build fails with
+`verify-runtime.php`. The check is not optional. The build fails with
 `No runtime check for: <name>` when a listed extension has none, because
 `php -m` proves nothing. It lists `gd` whether or not it was built with WebP,
-and `pdo_mysql` whether or not the driver registered.
+and `pdo_mysql` whether or not the driver registered. A PECL extension also
+needs a line in `container/pecl-sources.list`, for PHP 8.6.
 
 A check returns `true`, or the message to print:
 
@@ -263,24 +272,30 @@ A check returns `true`, or the message to print:
 'zip' => fn() => class_exists('ZipArchive'),
 ```
 
-A build dependency goes to `PHP_BUILD_DEPS` in the `Containerfile`, a runtime
-library to the `apt install` list of the matching Debian release.
+A build dependency goes to `PHP_BUILD_DEPS` in the `Containerfile`, and in
+`Containerfile.8.6` for PHP 8.6. A runtime library goes to the `apt install`
+list of the matching Debian release.
 
-`imap`, OPcache and `mbstring` are checked without being listed. `imap` is
-built from the PHP source, from PECL or from a pinned tarball depending on the
-PHP version. OPcache comes from the base image. `mbstring` is built into PHP up
-to 8.5 and compiled by the `Containerfile` from 8.6. Extra checks are allowed, a listed extension without a check is
-not.
+`imap` and OPcache are checked without being listed. `imap` is built from the
+PHP source, from PECL or from a pinned tarball depending on the PHP version,
+and OPcache comes from the base image. Extra checks are allowed, a listed
+extension without a check is not.
+
+`mbstring` is built into PHP up to 8.5. In 8.6 it is compiled by
+`Containerfile.8.6`, which checks it after the last `verify-runtime.php` run,
+on the image as it ships. The check calls real multibyte functions and stops
+the build with exit code 50.
 
 ### Build failures
 
 | Exit code | Meaning |
 | --- | --- |
 | 10, 11 | `imap` or a PECL extension failed to build |
+| 12 | `mbstring` failed to build, PHP 8.6 only |
 | 20 | extension missing from `php -m` |
 | 30 | missing `.so` file |
 | 40 | a shared library of the `.so` is not found |
-| 50 | extension loaded but not usable, or a listed extension with no check |
+| 50 | extension loaded but not usable, a listed extension with no check, or `mbstring` unusable on PHP 8.6 |
 
 `tests/webserver.robot` runs `verify-runtime.php` in every PHP version, and
 also serves it through nginx and php-fpm, so the whole chain is covered.

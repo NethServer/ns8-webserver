@@ -60,6 +60,11 @@ for (( i=0; i<${#PHP_VERSIONS[@]}; i+=2 )); do
     version="${PHP_VERSIONS[$i]}"
     php_image="${PHP_VERSIONS[$((i+1))]}"
     echo "Starting build php${version}-fpm (${php_image})..."
+    # PHP 8.6 has its own Containerfile, so the build of the other images does not change
+    containerfile_args=()
+    if [[ "${version}" == "8.6" ]]; then
+        containerfile_args=(--file container/Containerfile.8.6)
+    fi
     (
         set +e
         # Nested build subshell: set +e so PIPESTATUS is always reachable;
@@ -69,6 +74,7 @@ for (( i=0; i<${#PHP_VERSIONS[@]}; i+=2 )); do
             podman build \
                 --force-rm \
                 --layers \
+                "${containerfile_args[@]}" \
                 --cache-from "${repobase}/php${version}-fpm" \
                 --tag "${repobase}/php${version}-fpm" \
                 --build-arg "PHP_VERSION_IMAGE=${php_image}" \
