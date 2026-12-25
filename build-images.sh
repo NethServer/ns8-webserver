@@ -17,7 +17,7 @@ declare -a PHP_VERSIONS=(
     "8.6" "docker.io/library/php:8.6.1-fpm-bookworm"
     "8.5" "docker.io/library/php:8.5.13-fpm-bookworm"
     "8.4" "docker.io/library/php:8.4.28-fpm-bookworm"
-    "8.3" "docker.io/library/php:8.3.37-fpm-bookworm"
+    "8.3" "docker.io/library/php:8.3.38-fpm-bookworm"
     "8.2" "docker.io/library/php:8.2.37-fpm-bookworm"
     "8.1" "docker.io/library/php:8.1.34-fpm-bookworm"
     "8.0" "docker.io/library/php:8.0.30-fpm-bullseye"
